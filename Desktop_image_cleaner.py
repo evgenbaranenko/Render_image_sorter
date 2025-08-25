@@ -4,6 +4,8 @@ from pathlib import Path
 import shutil
 import re
 
+# First version
+
 def choose_folder():
     folder_selected = filedialog.askdirectory()
     if folder_selected:
