@@ -4,6 +4,8 @@ from pathlib import Path
 import shutil
 import re
 
+# First version
+
 def choose_folder():
     folder_selected = filedialog.askdirectory()
     if folder_selected:
@@ -79,7 +81,7 @@ def move_and_sort_files():
     messagebox.showinfo("Готово", f"Файлы перемещены и рассортированы в '{new_folder_name}'.")
 
 def revert_or_sort_lightmix():
-    """Кнопка 3: В зависимости от состояния выполняет разные действия"""
+    """Кнопка 3: Возвращает файлы в корень и удаляет пустые папки"""
     src_folder = Path(folder_var.get())
     if not src_folder.exists():
         messagebox.showerror("Ошибка", "Сначала выберите папку!")
@@ -105,24 +107,23 @@ def revert_or_sort_lightmix():
         other_maps_folder.rmdir()  # удаляем пустую папку
         messagebox.showinfo("Готово", "Все файлы из 'Other maps' возвращены в корень новой папки.")
     elif subfolders:
-        # Кнопка 2: сортируем LightMix по папкам
-        pattern_end6 = re.compile(r"(\d{6})$")
-        lightmix_files = [f for f in base_folder.glob("*.*") if "interactive lightmix" in f.name.lower()]
+        # Кнопка 2: переместить все файлы обратно в корень и удалить подпапки
         moved = 0
-        for file in lightmix_files:
-            m = pattern_end6.search(file.stem)
-            if not m:
-                continue
-            two = m.group(1)[:2]
-            target_folder = base_folder / two
-            target_folder.mkdir(exist_ok=True)
-            dest = target_folder / file.name
-            dest = _unique_name(dest)
-            shutil.move(str(file), str(dest))
-            moved += 1
-        messagebox.showinfo("Готово", f"LightMix файлы рассортированы по папкам ({moved} файлов).")
+        for sub in subfolders:
+            for file in sub.glob("*.*"):
+                dest = base_folder / file.name
+                dest = _unique_name(dest)
+                shutil.move(str(file), str(dest))
+                moved += 1
+            # удалить пустую подпапку
+            try:
+                sub.rmdir()
+            except OSError:
+                pass
+        messagebox.showinfo("Готово", f"Все файлы ({moved}) возвращены в корень новой папки, подпапки удалены.")
     else:
         messagebox.showinfo("Инфо", "Нечего делать: нет 'Other maps' или папок с номерами.")
+
 
 def _unique_name(dest: Path) -> Path:
     """Добавляет счётчик к имени, чтобы не перезаписывать существующие файлы."""
